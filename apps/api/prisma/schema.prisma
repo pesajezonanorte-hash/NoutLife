@@ -2660,6 +2660,8 @@ model StoreOrder {
   wompiStatus        String?
   wompiTransactionId String?
   ipHash             String?
+  /// Canal de origen (utm_source o ref del enlace con que llegó el cliente).
+  source             String?
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
   product            StoreProduct      @relation(fields: [productId], references: [id])
@@ -2670,6 +2672,7 @@ model StoreOrder {
   @@index([customerWhatsapp])
   @@index([status])
   @@index([createdAt])
+  @@index([updatedAt])
   @@map("store_orders")
 }
 

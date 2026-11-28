@@ -4,6 +4,7 @@ import { validate } from '../middleware/validate.middleware';
 import { buildLimiter, clientIp } from '../middleware/rate-limit.middleware';
 import * as store from '../services/store.service';
 import { StoreError } from '../services/store.service';
+import { syncKeyMatches } from '../lib/store';
 import {
   createOrderSchema, findOrderSchema, orderPatchSchema, productCreateSchema, productUpdateSchema, proofSchema,
   providerProductSchema, providerSchema, providerUpdateSchema, sessionSchema, settingsSchema, transitionSchema, wompiConfirmSchema,
@@ -108,5 +109,20 @@ admin.get('/settings', handle(() => store.adminSettings()));
 admin.put('/settings', validate(settingsSchema), handle((req) => store.updateSettings(req.body)));
 
 router.use('/admin', admin);
+
+// ─── Centro de ventas ───────────────────────────────────────────────────────
+// Solo lectura, con su propia llave (STORE_SYNC_KEY, 32+ caracteres). Sin llave, no existe.
+
+router.get('/sync', limit('sync', 120, 60_000), handle((req) => {
+  const header = req.headers.authorization ?? '';
+  if (!process.env.STORE_SYNC_KEY) throw new StoreError(404, 'NOT_FOUND', 'No encontrado');
+  if (!syncKeyMatches(header.startsWith('Bearer ') ? header.slice(7) : '', process.env.STORE_SYNC_KEY)) {
+    throw new StoreError(401, 'SYNC_KEY', 'Llave de sincronización inválida');
+  }
+  const sinceRaw = str(req.query.since);
+  const since = sinceRaw ? new Date(sinceRaw) : undefined;
+  if (since && Number.isNaN(since.getTime())) throw new StoreError(400, 'SINCE', 'since inválido');
+  return store.syncExport({ since, afterId: str(req.query.afterId) });
+}));
 
 export default router;

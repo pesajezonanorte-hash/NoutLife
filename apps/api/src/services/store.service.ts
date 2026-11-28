@@ -7,7 +7,7 @@ import { WompiError, getTransaction, integritySignature, wompiConfig } from '../
 import {
   MAX_ORDERS_PER_IP_HOUR, MAX_PROOF_BYTES, MAX_PROOFS, MAX_UNPAID_PER_WHATSAPP, PAID_STATUSES, STATUS_LABEL,
   appendNote, canTransition, chargeLevel, detectProofMime, firstName, ipHash, isStoreStatus, maskWhatsapp,
-  newOrderCode, nextStatuses, normalizeOrderCode, normalizeWhatsapp, orderFinance, parseStoreReference,
+  newOrderCode, nextStatuses, normalizeOrderCode, normalizeSource, normalizeWhatsapp, orderFinance, parseStoreReference,
   readPaymentMethods, storeReference, usablePaymentMethods, wompiCheckoutUrl, wompiFee, wompiMissing,
   type StoreActor, type StoreStatus,
 } from '../lib/store';
@@ -141,7 +141,7 @@ export async function getPublicOrder(id: string) {
   return publicOrder(order, settings);
 }
 
-export async function createOrder(input: { slug: string; name: string; whatsapp: string; accept: true }, ip: string): Promise<{ id: string; code: string }> {
+export async function createOrder(input: { slug: string; name: string; whatsapp: string; accept: true; source?: string }, ip: string): Promise<{ id: string; code: string }> {
   const whatsapp = normalizeWhatsapp(input.whatsapp);
   if (!whatsapp) throw new StoreError(400, 'WHATSAPP', 'Escribe un celular colombiano de 10 dígitos (empieza por 3).');
   const product = await db().storeProduct.findUnique({ where: { slug: input.slug } });
@@ -170,6 +170,7 @@ export async function createOrder(input: { slug: string; name: string; whatsapp:
           customerWhatsapp: whatsapp,
           termsAcceptedAt: new Date(),
           ipHash: hash,
+          source: normalizeSource(input.source),
           events: { create: { status: 'pendiente_pago', actor: 'cliente', note: 'Pedido creado.' } },
         },
         select: { id: true, code: true },
@@ -677,4 +678,55 @@ export async function updateSettings(input: Omit<StoreSettings, 'id' | 'updatedA
     update: { ...input, whatsapp, paymentMethods: input.paymentMethods as Prisma.InputJsonValue },
   });
   return adminSettings();
+}
+
+// ─── Centro de ventas (sincronización de solo lectura) ─────────────────────
+
+export const SYNC_PAGE = 200;
+
+/**
+ * Lo que el centro de ventas importa: el catálogo completo y los pedidos cambiados desde
+ * el cursor (updatedAt, id), en orden, con las fechas de pago, entrega, cancelación y
+ * reembolso tomadas de sus eventos. Sin comprobantes ni datos de Wompi.
+ */
+export async function syncExport(cursor: { since?: Date; afterId?: string }) {
+  const since = cursor.since ?? new Date(0);
+  const orders = await db().storeOrder.findMany({
+    where: cursor.afterId
+      ? { OR: [{ updatedAt: { gt: since } }, { updatedAt: since, id: { gt: cursor.afterId } }] }
+      : { updatedAt: { gte: since } },
+    orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
+    take: SYNC_PAGE,
+    select: {
+      id: true, code: true, productId: true, productName: true, priceCop: true, costCop: true, feeCop: true, providerRefunded: true,
+      customerName: true, customerWhatsapp: true, status: true, paymentMethod: true, paymentReference: true, source: true,
+      createdAt: true, updatedAt: true,
+      events: { select: { status: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
+    },
+  });
+  const products = await db().storeProduct.findMany({
+    orderBy: { createdAt: 'asc' },
+    select: {
+      id: true, slug: true, name: true, platform: true, accessMode: true, category: true, shortDescription: true, description: true,
+      conditions: true, deliveryEstimate: true, priceCop: true, availability: true, availabilityCheckedAt: true, images: true, active: true,
+      providers: { where: { isDefault: true }, select: { costCop: true, provider: { select: { name: true } } }, take: 1 },
+    },
+  });
+  const first = (events: { status: string; createdAt: Date }[], status: string) => events.find((e) => e.status === status)?.createdAt ?? null;
+  return {
+    serverTime: new Date().toISOString(),
+    hasMore: orders.length === SYNC_PAGE,
+    products: products.map(({ providers, ...p }) => ({
+      ...p,
+      defaultCostCop: providers[0]?.costCop ?? null,
+      defaultProviderName: providers[0]?.provider.name ?? null,
+    })),
+    orders: orders.map(({ events, ...o }) => ({
+      ...o,
+      paidAt: first(events, 'pago_verificado'),
+      deliveredAt: first(events, 'entregado'),
+      cancelledAt: first(events, 'cancelado'),
+      refundedAt: first(events, 'reembolsado'),
+    })),
+  };
 }

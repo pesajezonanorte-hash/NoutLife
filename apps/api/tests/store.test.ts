@@ -6,7 +6,7 @@ import { prisma } from '../src/lib/prisma';
 import { eventChecksum, type WompiEvent } from '../src/lib/wompi';
 import {
   canTransition, chargeLevel, detectProofMime, maskWhatsapp, newOrderCode, nextStatuses, normalizeWhatsapp, orderFinance,
-  parseStoreReference, storeReference, usablePaymentMethods, wompiCheckoutUrl, wompiFee, wompiMissing,
+  parseStoreReference, storeReference, usablePaymentMethods, wompiCheckoutUrl, wompiFee, wompiMissing, normalizeSource, syncKeyMatches,
 } from '../src/lib/store';
 import {
   StoreError, addProof, adminTransition, applyWompiTransaction, createOrder, exchangeHandoff, getPublicOrder, isStoreAdmin,
@@ -305,4 +305,28 @@ test('panel tokens: a handoff becomes a session, and neither works for someone o
   process.env.STORE_ADMIN_USER_IDS = 'someone-else';
   assert.throws(() => verifyPanelSession(session.token), StoreError, 'removing the id closes the session');
   delete process.env.STORE_ADMIN_USER_IDS;
+});
+
+test('the sales center: source is a short lowercase channel and the sync key needs 32+ chars and an exact match', () => {
+  assert.equal(normalizeSource(' Marketplace '), 'marketplace');
+  assert.equal(normalizeSource('ig_story'), 'ig_story');
+  assert.equal(normalizeSource(''), null);
+  assert.equal(normalizeSource('<script>'), null);
+  assert.equal(normalizeSource('x'.repeat(40)), null);
+  assert.equal(normalizeSource(undefined), null);
+  const key = 'k'.repeat(40);
+  assert.equal(syncKeyMatches(key, key), true);
+  assert.equal(syncKeyMatches(key + 'x', key), false);
+  assert.equal(syncKeyMatches('', key), false);
+  assert.equal(syncKeyMatches('corta', 'corta'), false);
+  assert.equal(syncKeyMatches(key, undefined), false);
+});
+
+test('an order keeps the channel it came from', async () => {
+  const state = freshState();
+  install(state);
+  await createOrder({ ...order, source: 'Marketplace' }, '9.9.9.9');
+  assert.equal(state.orders[0].source, 'marketplace');
+  await createOrder({ ...order, source: '<x>' }, '9.9.9.8');
+  assert.equal(state.orders[1].source, null);
 });

@@ -11,6 +11,7 @@ export const createOrderSchema = z.object({
   name: z.string().trim().min(2, 'Escribe tu nombre.').max(80),
   whatsapp: z.string().trim().min(7, 'Escribe tu WhatsApp.').max(20),
   accept: z.literal(true, { errorMap: () => ({ message: 'Debes aceptar las condiciones del acceso compartido.' }) }),
+  source: z.string().trim().max(32).optional(),
 }).strict();
 
 export const proofSchema = z.object({

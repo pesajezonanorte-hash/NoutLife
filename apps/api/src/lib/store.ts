@@ -1,4 +1,4 @@
-import { createHash, randomInt } from 'crypto';
+import { createHash, randomInt, timingSafeEqual } from 'crypto';
 
 /**
  * Reglas puras de la tienda (módulo store): estados del pedido, WhatsApp, códigos,
@@ -88,6 +88,20 @@ export const normalizeOrderCode = (input: string): string => String(input ?? '')
 
 /** Hash corto de la IP para limitar pedidos por red sin guardar la IP. */
 export const ipHash = (ip: string): string => createHash('sha256').update(`store:${ip}`).digest('hex').slice(0, 32);
+
+/** Canal de origen: utm_source o ref del enlace, en minúsculas; null si no tiene forma de canal. */
+export function normalizeSource(input: unknown): string | null {
+  const s = String(input ?? '').trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9_.-]{0,31}$/.test(s) ? s : null;
+}
+
+/** Llave del centro de ventas: compara hashes para no filtrar la longitud ni el contenido. */
+export function syncKeyMatches(given: string, expected: string | undefined): boolean {
+  if (!expected || expected.length < 32 || !given) return false;
+  const a = createHash('sha256').update(given).digest();
+  const b = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(a, b);
+}
 
 // ─── Wompi ──────────────────────────────────────────────────────────────────
 

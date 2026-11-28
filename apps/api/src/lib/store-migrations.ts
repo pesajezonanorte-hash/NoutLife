@@ -52,4 +52,7 @@ La entrega empieza cuando verificamos tu pago y confirmamos el cupo con el prove
 Juega: cuando la cuenta ya esté agregada y la descarga vaya al 100 %, sigue el video guía para empezar a jugar. https://youtu.be/HrOdSyfEWCA
 Importante: mientras haces los pasos de cualquiera de los dos videos, no tengas descargas ni actualizaciones activas, ni juegos o aplicaciones abiertos.
 Importante: mira cada video completo, de principio a fin. Los pasos funcionan cuando se hacen completos y en orden.' WHERE "slug" = 'grand-theft-auto-vi' AND "setupSteps" = ''`,
+  // Canal de origen del pedido y cursor de la sincronización con el centro de ventas.
+  `ALTER TABLE "store_orders" ADD COLUMN IF NOT EXISTS "source" TEXT`,
+  `CREATE INDEX IF NOT EXISTS "store_orders_updatedAt_idx" ON "store_orders"("updatedAt")`,
 ];
