@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/ejemplos/menu", "destination": "https://voltio.noutlife.site/negocios/ejemplos/menu.html", "permanent": false },
+    { "source": "/ejemplos/menu/", "destination": "https://voltio.noutlife.site/negocios/ejemplos/menu.html", "permanent": false },
+    { "source": "/ejemplos/gimnasio", "destination": "https://voltio.noutlife.site/negocios/ejemplos/gimnasio.html", "permanent": false },
+    { "source": "/ejemplos/gimnasio/", "destination": "https://voltio.noutlife.site/negocios/ejemplos/gimnasio.html", "permanent": false },
+    { "source": "/", "destination": "https://voltio.noutlife.site/negocios", "permanent": false },
+    { "source": "/(.*)", "destination": "https://voltio.noutlife.site/negocios", "permanent": false }
+  ]
+}
