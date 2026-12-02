@@ -1,0 +1,7 @@
+node_modules/
+# Blender renders and intermediate images (regenerate with the scripts in blender/)
+out/
+# raw OpenStreetMap extracts (re-download with the command in ../README.md)
+data/*.xml
+qa/shots/
+qa/og-*.html
