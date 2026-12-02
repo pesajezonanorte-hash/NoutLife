@@ -37,13 +37,18 @@ export const getSettings = (): Promise<StoreSettings> =>
 const wompiReady = () => wompiConfig().configured;
 const wompiOn = (s: StoreSettings) => s.wompiEnabled && wompiReady();
 
+/**
+ * What anyone can read about the store. The owner's ID number, street address and personal email stay
+ * in the panel (Wompi and the setup checklist use them) but are never published (owner's decision,
+ * 2026-12-02). The keys stay, empty, so older store builds keep working.
+ */
 export function publicSettings(s: StoreSettings) {
   return {
     legalName: s.legalName,
-    documentId: s.documentId,
+    documentId: '',
     city: s.city,
-    address: s.address,
-    email: s.email,
+    address: '',
+    email: '',
     whatsapp: s.whatsapp,
     supportHours: s.supportHours,
     deliveryEstimate: s.deliveryEstimate,

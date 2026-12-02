@@ -9,7 +9,7 @@ import {
   parseStoreReference, storeReference, usablePaymentMethods, wompiCheckoutUrl, wompiFee, wompiMissing, normalizeSource, syncKeyMatches,
 } from '../src/lib/store';
 import {
-  StoreError, addProof, adminTransition, applyWompiTransaction, createOrder, exchangeHandoff, getPublicOrder, isStoreAdmin,
+  StoreError, addProof, adminTransition, applyWompiTransaction, createOrder, exchangeHandoff, getPublicOrder, isStoreAdmin, publicSettings,
   startWompi, verifyPanelSession,
 } from '../src/services/store.service';
 import { handleWompiEvent } from '../src/services/billing.service';
@@ -329,4 +329,14 @@ test('an order keeps the channel it came from', async () => {
   assert.equal(state.orders[0].source, 'marketplace');
   await createOrder({ ...order, source: '<x>' }, '9.9.9.8');
   assert.equal(state.orders[1].source, null);
+});
+
+test('public settings never publish the owner ID number, street address or personal email', () => {
+  const s = freshState().settings as unknown as Parameters<typeof publicSettings>[0];
+  const pub = publicSettings({ ...s, address: 'Carrera 1 # 2-3', city: 'Barranquilla' });
+  assert.equal(pub.documentId, '');
+  assert.equal(pub.address, '');
+  assert.equal(pub.email, '');
+  assert.equal(pub.city, 'Barranquilla');
+  assert.equal(pub.whatsapp, '+573001112233');
 });
