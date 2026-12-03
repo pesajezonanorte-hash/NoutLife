@@ -91,7 +91,7 @@ function Reserva({ initialProfile, opener, onDone, lenis }) {
         </header>
 
         {!profile ? (
-          <div class="reserva-cuerpo">
+          <div data-lenis-prevent class="reserva-cuerpo">
             <h2 class="reserva-titulo" id="reserva-titulo" tabIndex={-1} ref={heading}>{profileError ? 'No pudimos abrir la reserva' : 'Abriendo la reserva…'}</h2>
             {profileError ? <ErrorBox error={profileError} onRetry={loadProfile} phone="+573013303739" /> : <div class="cargando" aria-hidden="true"><span /><span /><span /></div>}
           </div>
@@ -153,7 +153,7 @@ function StepServicios({ profile, heading, onNext }) {
   const toggle = (id) => { st.services.value = st.services.value.includes(id) ? st.services.value.filter((x) => x !== id) : [...st.services.value, id]; st.slot.value = null; };
   return (
     <>
-      <div class="reserva-cuerpo">
+      <div data-lenis-prevent class="reserva-cuerpo">
         <h2 class="reserva-titulo" id="reserva-titulo" tabIndex={-1} ref={heading}>¿Qué te vas a hacer?</h2>
         <p class="reserva-ayuda">Puedes elegir varios: se hacen seguidos, con el mismo barbero.</p>
         {groups.map((g) => (
@@ -189,7 +189,7 @@ function StepBarbero({ profile, staff, heading, onNext }) {
   const options = [{ id: 'any', name: 'El primero disponible', tagline: 'Te asignamos quien esté libre a la hora que elijas.' }, ...staff];
   return (
     <>
-      <div class="reserva-cuerpo">
+      <div data-lenis-prevent class="reserva-cuerpo">
         <h2 class="reserva-titulo" id="reserva-titulo" tabIndex={-1} ref={heading}>¿Con quién?</h2>
         <div class="opciones" role="radiogroup" aria-labelledby="reserva-titulo">
           {options.map((p) => (
@@ -242,7 +242,7 @@ function StepHora({ profile, heading, onNext }) {
 
   return (
     <>
-      <div class="reserva-cuerpo">
+      <div data-lenis-prevent class="reserva-cuerpo">
         <div class="titulo-fila">
           <h2 class="reserva-titulo" id="reserva-titulo" tabIndex={-1} ref={heading}>¿Qué día y a qué hora?</h2>
           <button type="button" class="btn-texto" onClick={toggleList} aria-pressed={listMode ? 'true' : 'false'}>{listMode ? 'Ver como panal' : 'Ver como lista'}</button>
@@ -361,7 +361,7 @@ function StepDatos({ profile, demo, heading, onTaken, onDone }) {
   const summary = `${chosen.map((s) => s.name).join(' + ')}, ${when}`;
   return (
     <form class="reserva-form" onSubmit={submit} noValidate>
-      <div class="reserva-cuerpo">
+      <div data-lenis-prevent class="reserva-cuerpo">
         <h2 class="reserva-titulo" id="reserva-titulo" tabIndex={-1} ref={heading}>Tus datos</h2>
         <div class="resumen-cita">
           <p>{chosen.map((s) => s.name).join(' + ')}</p>
@@ -437,7 +437,7 @@ function StepListo({ profile, heading, onClose }) {
   const share = () => navigator.share?.({ title: `Tu cita en ${profile.name}`, text: `Cambiar o cancelar mi cita ${a.code}`, url: link }).catch(() => null);
   return (
     <>
-      <div class="reserva-cuerpo listo">
+      <div data-lenis-prevent class="reserva-cuerpo listo">
         <Seal demo={a.demo} />
         <h2 class="reserva-titulo" id="reserva-titulo" tabIndex={-1} ref={heading}>{a.demo ? 'Reserva de prueba confirmada' : 'Reserva confirmada'}</h2>
         {a.demo && <p class="demo-aviso">Es una prueba: no aparta tu turno. Para una cita real, escríbele a la barbería por WhatsApp.</p>}
