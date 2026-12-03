@@ -3,7 +3,8 @@
  * las membresías desde archivos que NO van al repositorio (los nombres del equipo no se publican).
  * Solo crea lo que falta: nunca pisa lo que el dueño ya editó en el panel.
  *
- *   npx tsx scripts/booking-seed.ts <negocio.json> [--team <equipo.json>] [--member <userId>:<dueno|barbero>[:<nombre del barbero>]] [--prod]
+ *   npx tsx scripts/booking-seed.ts <negocio.json> [--team <equipo.json>] [--member <userId>:<dueno|barbero>[:<nombre del barbero>]]
+ *                                   [--member-username <usuario>:<dueno|barbero>[:<nombre>]] [--prod]
  *
  * Contra cualquier base que no sea localhost exige --prod. Nunca imprime la cadena de conexión.
  * equipo.json: [{ "displayName": "…", "role": "barbero" | "recepcion", "tagline": "…" }] (consentimiento siempre en false).
@@ -77,7 +78,14 @@ async function main() {
     console.log(`Equipo: ${created} personas nuevas, todas sin consentimiento (no salen en la página).`);
   }
 
-  for (const spec of all('--member')) {
+  const byUsername = await Promise.all(all('--member-username').map(async (spec) => {
+    const [username, ...rest] = spec.split(':');
+    const user = await prisma.user.findFirst({ where: { username: { equals: username.replace(/^@/, ''), mode: 'insensitive' } }, select: { id: true } });
+    if (!user) throw new Error(`No hay ninguna cuenta de NoutLife con el usuario ${username}.`);
+    console.log(`Cuenta @${username.replace(/^@/, '')}: ${user.id}`);
+    return [user.id, ...rest].join(':');
+  }));
+  for (const spec of [...all('--member'), ...byUsername]) {
     const [userId, role, staffName] = spec.split(':');
     if (!userId || (role !== 'dueno' && role !== 'barbero')) throw new Error(`--member ${spec}: usa userId:dueno o userId:barbero:Nombre`);
     const staff = staffName ? await prisma.bookingStaff.findFirst({ where: { businessId: business.id, displayName: staffName } }) : null;
