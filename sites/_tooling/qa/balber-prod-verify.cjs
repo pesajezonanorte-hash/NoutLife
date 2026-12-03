@@ -45,7 +45,7 @@ const get = async (url, opts = {}) => { const r = await fetch(url, { redirect: '
   check((home.headers.get('x-robots-tag') ?? '').includes('noindex') && home.text.includes('name="robots" content="noindex"'), 'noindex en cabecera X-Robots-Tag y en la página');
   check((home.headers.get('content-security-policy') ?? '').includes("connect-src 'self'"), 'CSP con connect-src propio');
   check(home.text.includes('class="preview"'), 'franja «Vista previa»');
-  for (const asset of ['media/local-interior-720.webp', 'media/fachada-noche.webp', 'media/logo-vista-previa.webp', 'assets/3d/balber.glb', 'assets/img/og.jpg', 'assets/img/sillon.webp', 'assets/fonts/bv-imbue.woff2', 'panel/', 'cita', 'privacidad']) {
+  for (const asset of ['media/local-interior.jpg', 'media/fachada-noche.png', 'media/logo-vista-previa.webp', 'assets/3d/balber.glb', 'assets/img/og.jpg', 'assets/img/sillon.webp', 'assets/fonts/bv-imbue.woff2', 'panel/', 'cita', 'privacidad']) {
     const r = await fetch(`${site}/${asset}`);
     check(r.status === 200, `/${asset} → ${r.status}`);
   }

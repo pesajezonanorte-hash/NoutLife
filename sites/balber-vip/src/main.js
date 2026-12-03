@@ -165,11 +165,6 @@ document.addEventListener('visibilitychange', () => techo.classList.toggle('is-p
 if (!reduced) {
   // Al bajar sin 3D, el techo sube y se atenúa (el 3D, cuando carga, hace su propia bajada de cámara).
   gsap.to('#escena', { yPercent: -16, opacity: 0.35, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.6 } });
-  // El local: parallax contenido y zoom lento dentro de cada marco.
-  for (const frame of $$('.foto-marco')) {
-    const img = $('img', frame);
-    gsap.fromTo(img, { yPercent: -5, scale: 1.1 }, { yPercent: 5, scale: 1, ease: 'none', scrollTrigger: { trigger: frame, start: 'top bottom', end: 'bottom top', scrub: true } });
-  }
 }
 
 lazySvg($('#mapa'), 'assets/img/mapa.svg');

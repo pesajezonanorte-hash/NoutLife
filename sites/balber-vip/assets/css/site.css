@@ -197,9 +197,7 @@ main > section:not(.hero) { padding-block: clamp(80px, 12vw, 148px); position: r
 @media (min-width: 960px) { .local-grid { grid-template-columns: 1fr 420px; grid-template-rows: auto auto; column-gap: clamp(40px, 6vw, 96px); } .foto-grande { grid-column: 2; grid-row: 1 / span 2; } .foto-chica { grid-column: 1; align-self: end; max-width: 360px; } }
 .foto figcaption { margin-top: 10px; color: var(--hueso-3); font-size: .875rem; }
 .foto-marco { position: relative; overflow: hidden; border-radius: var(--radio); background: var(--noche-alta); border: 1px solid var(--borde-suave); }
-.foto-grande .foto-marco { aspect-ratio: 4 / 5; }
-.foto-chica .foto-marco { aspect-ratio: 341 / 250; }
-.foto-marco img { width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; will-change: transform; }
+.foto-marco img { display: block; width: 100%; height: auto; object-fit: contain; transform-origin: 50% 50%; will-change: transform; }
 .foto.sin-foto { display: none; }
 
 /* ── Cómo llegar ─────────────────────────────────────────────────────── */
@@ -338,16 +336,15 @@ body.con-reserva { overflow: hidden; }
 .panal-zona { margin-top: 8px; }
 .franja { border: 0; padding: 0; margin: 14px 0 0; min-inline-size: 0; }
 .franja-nombre { padding: 0; color: var(--hueso-3); font-size: .875rem; margin-bottom: 6px; }
-.panal { display: grid; grid-template-columns: repeat(auto-fill, 52px); justify-content: start; padding: 4px 6px 30px; }
-.celda { position: relative; height: 50px; display: grid; place-items: center; cursor: pointer; animation: celda-in 420ms var(--calma) both; animation-delay: calc(var(--i) * 18ms); }
-.celda:nth-child(even) { transform: translateY(50%); }
+.panal { display: grid; grid-template-columns: repeat(auto-fill, 60px); justify-content: start; padding: 4px 6px 30px; }
+.celda { position: relative; height: 52px; display: grid; place-items: center; cursor: pointer; animation: celda-in 420ms var(--calma) both; animation-delay: calc(var(--i) * 18ms); }
 @keyframes celda-in { from { opacity: 0; } }
 .celda input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.celda .hex { position: absolute; width: 62px; height: 53px; left: -5px; top: -2px; overflow: visible; pointer-events: none; }
+.celda .hex { position: absolute; width: 56px; height: 48px; left: 2px; top: 2px; overflow: visible; pointer-events: none; }
 .celda .hex path { fill: rgba(214, 172, 82, .05); stroke: var(--oro); stroke-width: 1.3; transition: fill 200ms, stroke 200ms; }
 .celda.libre .hex path { filter: drop-shadow(0 0 4px rgba(241, 212, 138, .38)); }
 .celda.libre:hover .hex path { fill: rgba(214, 172, 82, .14); }
-.celda-hora { position: relative; font-size: .8125rem; font-variant-numeric: tabular-nums; color: var(--hueso); font-weight: 600; }
+.celda-hora { position: relative; font-size: .75rem; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--hueso); font-weight: 600; }
 .celda.ocupada { cursor: default; }
 .celda.ocupada .hex path { fill: none; stroke: #3a3128; filter: none; }
 .celda.ocupada .celda-hora { color: #5a4f43; font-weight: 400; }
@@ -365,8 +362,8 @@ body.con-reserva { overflow: hidden; }
 .es-lista .celda.sel .celda-hora { color: var(--oro-luz); }
 .es-lista .celda input:focus-visible ~ .celda-hora { outline: 2px solid var(--oro-luz); outline-offset: 4px; }
 .celda-estado { font-size: .875rem; color: var(--hueso-3); }
-.panal-cargando { display: grid; grid-template-columns: repeat(auto-fill, 52px); padding: 30px 6px; }
-.panal-cargando i { height: 50px; display: block; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background: var(--noche-3); animation: respirar 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * 90ms); }
+.panal-cargando { display: grid; grid-template-columns: repeat(auto-fill, 60px); padding: 30px 6px; }
+.panal-cargando i { height: 52px; display: block; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background: var(--noche-3); animation: respirar 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * 90ms); }
 .panal-cargando i:nth-child(even) { transform: translateY(50%); }
 
 /* Formulario */
