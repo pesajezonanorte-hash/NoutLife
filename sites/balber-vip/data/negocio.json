@@ -1,0 +1,58 @@
+{
+  "slug": "balber-vip",
+  "name": "BALBER VIP",
+  "timezone": "America/Bogota",
+  "codePrefix": "BV",
+  "phone": "+573013303739",
+  "whatsappUrl": "https://wa.me/message/CQ36OQJ2HVWOP1",
+  "address": "Cl. 84b #40a-12",
+  "area": "Campo Alegre",
+  "city": "Barranquilla",
+  "lat": 10.98613,
+  "lng": -74.8326754,
+  "instagram": "balbervip",
+  "tiktok": "balbervip",
+  "siteUrl": "https://balbervip.noutlife.site",
+  "rules": {
+    "confirmed": false,
+    "slotStepMin": 15,
+    "minLeadMin": 60,
+    "maxAdvanceDays": 21,
+    "cancelCutoffMin": 120,
+    "maxActivePerPhone": 2,
+    "bufferMin": 0
+  },
+  "hours": {
+    "confirmed": false,
+    "weekly": [
+      { "weekday": 1, "startMin": 540, "endMin": 1200 },
+      { "weekday": 2, "startMin": 540, "endMin": 1200 },
+      { "weekday": 3, "startMin": 540, "endMin": 1200 },
+      { "weekday": 4, "startMin": 540, "endMin": 1200 },
+      { "weekday": 5, "startMin": 540, "endMin": 1260 },
+      { "weekday": 6, "startMin": 540, "endMin": 1260 },
+      { "weekday": 0, "startMin": 540, "endMin": 1080 }
+    ]
+  },
+  "services": [
+    { "name": "Corte sencillo", "category": "Cortes", "priceCop": 20000, "durationMin": 30 },
+    { "name": "Corte VIP", "category": "Cortes", "priceCop": 25000, "durationMin": 45 },
+    { "name": "Corte asesorado", "category": "Cortes", "priceCop": 30000, "durationMin": 45 },
+    { "name": "Corte y barba sencillo", "category": "Corte y barba", "priceCop": 30000, "durationMin": 45 },
+    { "name": "Corte y barba VIP", "category": "Corte y barba", "priceCop": 35000, "durationMin": 60 },
+    { "name": "Corte y barba asesorado", "category": "Corte y barba", "priceCop": 37000, "durationMin": 60 },
+    { "name": "Barba VIP", "category": "Barba", "priceCop": 13000, "durationMin": 30 },
+    { "name": "Afeitado", "category": "Barba", "priceCop": 8000, "durationMin": 20 },
+    { "name": "Limpieza facial sencilla", "category": "Rostro", "priceCop": 20000, "durationMin": 30 },
+    { "name": "Limpieza facial VIP", "category": "Rostro", "priceCop": 30000, "durationMin": 45 },
+    { "name": "Cejas", "category": "Rostro", "priceCop": 4000, "durationMin": 10 },
+    { "name": "Baja onda", "category": "Color y tratamientos", "priceCop": 25000, "durationMin": 60 },
+    { "name": "Colorimetría", "category": "Color y tratamientos", "priceCop": 80000, "durationMin": 90 },
+    { "name": "Tinte", "category": "Color y tratamientos", "priceCop": 20000, "durationMin": 45 },
+    { "name": "Repolarización", "category": "Color y tratamientos", "priceCop": 15000, "durationMin": 30 },
+    { "name": "Cerquillo 4K", "category": "Detalles", "priceCop": 5000, "durationMin": 10 },
+    { "name": "Cerquillo sencillo", "category": "Detalles", "priceCop": 3000, "durationMin": 10 },
+    { "name": "Línea", "category": "Detalles", "priceCop": 3000, "durationMin": 5 },
+    { "name": "Peinado", "category": "Detalles", "priceCop": 5000, "durationMin": 10 }
+  ]
+}

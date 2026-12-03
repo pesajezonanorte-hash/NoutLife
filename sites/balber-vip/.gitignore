@@ -1,0 +1,3 @@
+# Fotos del negocio (cuadros de sus videos y logo de la vista previa): no van al repositorio público.
+# Se despliegan desde esta carpeta con la CLI de Vercel (.vercelignore no las excluye).
+media/
