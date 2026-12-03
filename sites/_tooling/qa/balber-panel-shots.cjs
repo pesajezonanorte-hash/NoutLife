@@ -1,0 +1,44 @@
+// Capturas del panel (celular y escritorio) con un enlace de paso local.
+//   node qa/balber-panel-shots.cjs <carpeta> <url-con-#t=…>
+const path = require('node:path');
+const { chromium } = require('C:/Users/Administrator/NoutLife/node_modules/playwright-core');
+const [out, url] = process.argv.slice(2);
+(async () => {
+  const browser = await chromium.launch({ executablePath: 'C:/Users/Administrator/AppData/Local/ms-playwright/chromium-1187/chrome-win/chrome.exe' });
+  const errors = [];
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.getByRole('heading', { name: 'Hoy' }).waitFor({ timeout: 15000 });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(out, 'panel-1-hoy.png') });
+  await page.getByRole('navigation').getByRole('button', { name: 'Agenda', exact: true }).click();
+  await page.getByRole('button', { name: 'Semana', exact: true }).click();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(out, 'panel-2-semana.png') });
+  await page.getByRole('button', { name: 'Mes', exact: true }).click();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(out, 'panel-3-mes.png') });
+  await page.getByRole('button', { name: '+ Cita' }).click();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: path.join(out, 'panel-4-nueva.png') });
+  await page.getByRole('button', { name: 'Cerrar' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Más', exact: true }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(out, 'panel-5-mas.png') });
+  await page.getByRole('button', { name: /Números/ }).click();
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: path.join(out, 'panel-6-numeros.png') });
+  const desk = await browser.newPage({ viewport: { width: 1366, height: 860 } });
+  desk.on('pageerror', (e) => errors.push(`desk ${e.message}`));
+  await desk.goto(url.split('#')[0], { waitUntil: 'networkidle' });
+  await desk.evaluate((s) => localStorage.setItem('bv:panel:sesion', s), await page.evaluate(() => localStorage.getItem('bv:panel:sesion')));
+  await desk.reload({ waitUntil: 'networkidle' });
+  await desk.getByRole('heading', { name: 'Hoy' }).waitFor({ timeout: 15000 });
+  await desk.waitForTimeout(800);
+  await desk.screenshot({ path: path.join(out, 'panel-7-escritorio.png') });
+  console.log(errors.length ? errors.join('\n') : 'sin errores');
+  await browser.close();
+})().catch((e) => { console.error(e); process.exit(1); });

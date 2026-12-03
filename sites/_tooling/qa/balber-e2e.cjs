@@ -126,6 +126,126 @@ async function apiCall(p, { method = 'GET', body, ip = '10.9.9.9', token } = {})
   }
   ok('perfil, estado y horas no traen nombres, teléfonos, equipo sin permiso ni el código de prueba');
 
+  // ── 5. Panel del dueño (PANEL_URL: enlace de paso local) y rol barbero (BARBER_URL) ──
+  if (process.env.PANEL_URL) {
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errors.push(`panel: ${e.message}`));
+    const pshot = (n) => p.screenshot({ path: path.join(out, `e2e-panel-${n}.png`) });
+    await p.goto(process.env.PANEL_URL, { waitUntil: 'networkidle' });
+    await p.getByRole('heading', { name: 'Hoy' }).waitFor({ timeout: 15000 });
+    ok('el enlace de paso abre el panel con sesión propia');
+    const nueva = async (name, phone) => {
+      await p.getByRole('button', { name: '+ Cita' }).click();
+      await p.getByLabel('O cliente nuevo: nombre').fill(name);
+      await p.getByLabel('WhatsApp', { exact: true }).fill(phone);
+      await p.getByRole('dialog').getByRole('button', { name: /Corte sencillo/ }).click();
+      await p.locator('.p-hoja .celda.libre').first().waitFor();
+      await p.locator('.p-hoja .celda.libre').nth(4).click();
+      await p.getByRole('dialog').getByRole('button', { name: 'Agendar', exact: true }).click();
+      await p.getByText('Cita agendada').waitFor();
+    };
+    await nueva('Panel E2E', '3005550303');
+    ok('crear cita manual desde el panel');
+    await nueva('Mover E2E', '3005550404');
+    await p.getByRole('button', { name: /Panel E2E/ }).first().click();
+    await p.getByRole('dialog').getByRole('button', { name: 'En la silla' }).click();
+    await p.getByRole('dialog').locator('.p-chip.st-en_silla').waitFor();
+    await p.getByRole('dialog').getByRole('button', { name: 'Atendida' }).click();
+    await p.getByRole('dialog').locator('.p-chip.st-atendida').waitFor();
+    await pshot('1-atendida');
+    await p.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).first().click();
+    ok('estados: confirmada → en la silla → atendida');
+    await p.getByRole('button', { name: /Mover E2E/ }).first().click();
+    await p.getByRole('dialog').getByRole('button', { name: 'Mover', exact: true }).click();
+    await p.locator('.p-hoja .celda.libre').first().waitFor();
+    await p.locator('.p-hoja .celda.libre').nth(9).click();
+    await p.getByRole('dialog').getByRole('button', { name: /^Mover a/ }).click();
+    await p.getByText('Cita movida').waitFor();
+    await p.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).first().click();
+    ok('mover sin arrastrar (alternativa accesible)');
+    // Arrastrar en escritorio con el ratón.
+    const desk = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+    desk.on('pageerror', (e) => errors.push(`panel escritorio: ${e.message}`));
+    await desk.goto(`${BASE}/panel/`, { waitUntil: 'domcontentloaded' });
+    await desk.evaluate((v) => localStorage.setItem('bv:panel:sesion', v), await p.evaluate(() => localStorage.getItem('bv:panel:sesion')));
+    await desk.reload({ waitUntil: 'networkidle' });
+    const block = desk.locator('.tl-cita', { hasText: 'Mover E2E' }).first();
+    await block.waitFor({ timeout: 15000 });
+    const grip = block.locator('.tl-agarre');
+    const box = await grip.boundingBox();
+    await desk.mouse.move(box.x + box.width / 2, box.y + 10);
+    await desk.mouse.down();
+    await desk.mouse.move(box.x + box.width / 2, box.y + 40, { steps: 6 });
+    await desk.mouse.move(box.x + box.width / 2, box.y + 10 + 45, { steps: 6 });
+    await desk.mouse.up();
+    await desk.getByText(/Movida a las/).waitFor({ timeout: 10000 });
+    await desk.screenshot({ path: path.join(out, 'e2e-panel-2-arrastre.png') });
+    ok('arrastrar una cita en la línea de tiempo la reprograma');
+    await desk.close();
+    // Reservas abiertas: un toque (con confirmación) y vuelta al modo demostración.
+    await p.getByRole('navigation').getByRole('button', { name: 'Más', exact: true }).click();
+    await p.getByRole('button', { name: /Reservas de la página/ }).click();
+    await p.getByRole('switch', { name: /Reservas abiertas/ }).click({ force: true });
+    await p.getByRole('button', { name: 'Sí, abrir reservas' }).click();
+    await p.getByRole('button', { name: 'Reservas abiertas', exact: true }).waitFor();
+    assert.equal((await apiCall('/b/balber-vip')).body.bookingsOpen, true);
+    await p.getByRole('switch', { name: /Reservas abiertas/ }).click({ force: true });
+    await p.getByRole('button', { name: 'Reservas: demostración' }).waitFor();
+    assert.equal((await apiCall('/b/balber-vip')).body.bookingsOpen, false);
+    ok('el interruptor «Reservas abiertas» abre y cierra con un toque (y la página lo refleja)');
+    // Servicios: el precio cambiado en el panel se ve en la página.
+    await p.getByRole('button', { name: 'Más', exact: true }).first().click();
+    await p.getByRole('button', { name: /Servicios y precios/ }).click();
+    await p.getByRole('button', { name: /^Corte sencillo/ }).click();
+    await p.getByLabel('Precio (COP)').fill('21000');
+    await p.getByRole('dialog').getByRole('button', { name: 'Guardar', exact: true }).click();
+    await p.getByText('Servicio guardado').waitFor();
+    assert.equal((await apiCall('/b/balber-vip')).body.services.find((x) => x.name === 'Corte sencillo').priceCop, 21000);
+    await p.getByRole('button', { name: /^Corte sencillo/ }).click();
+    await p.getByLabel('Precio (COP)').fill('20000');
+    await p.getByRole('dialog').getByRole('button', { name: 'Guardar', exact: true }).click();
+    await p.getByText('Servicio guardado').waitFor();
+    ok('editar un precio en el panel cambia la página');
+    // Bloqueo de horas para mañana y quitarlo.
+    await p.getByRole('button', { name: 'Más', exact: true }).first().click();
+    await p.getByRole('button', { name: /Bloqueos y festivos/ }).click();
+    await p.getByRole('button', { name: 'Agregar bloqueo' }).click();
+    const tomorrow = new Date(Date.now() + 86400000 + -5 * 3600000).toISOString().slice(0, 10);
+    await p.getByLabel('Desde', { exact: true }).fill(tomorrow);
+    await p.getByLabel('Hasta', { exact: true }).fill(tomorrow);
+    await p.getByRole('dialog').getByRole('button', { name: 'Guardar bloqueo' }).click();
+    await p.getByText('Bloqueo guardado').waitFor();
+    await pshot('3-bloqueo');
+    await p.getByRole('button', { name: 'Quitar' }).first().click();
+    await p.getByRole('button', { name: '¿Quitar?' }).first().click();
+    await p.getByText('Bloqueo quitado').waitFor();
+    ok('bloquear horas y quitar el bloqueo');
+    // Clientes y números.
+    await p.getByRole('navigation').getByRole('button', { name: 'Clientes', exact: true }).click();
+    await p.getByPlaceholder('Buscar por nombre o celular').fill('Panel E2E');
+    await p.getByRole('button', { name: /Panel E2E/ }).first().click();
+    await p.getByText('visitas').first().waitFor();
+    await pshot('4-ficha');
+    ok('ficha de cliente con historial');
+    await p.getByRole('navigation').getByRole('button', { name: 'Más', exact: true }).click();
+    await p.getByRole('button', { name: /Números/ }).click();
+    await p.getByRole('group', { name: 'Periodo' }).getByRole('button', { name: 'Hoy', exact: true }).click();
+    const [download] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Exportar CSV/ }).click()]);
+    assert.match(download.suggestedFilename(), /^citas-.*\.csv$/);
+    ok('números y exportar CSV');
+    await p.close();
+  }
+  if (process.env.BARBER_URL) {
+    const b = await ctx.newPage();
+    await b.goto(process.env.BARBER_URL, { waitUntil: 'networkidle' });
+    await b.getByRole('heading', { name: 'Hoy' }).waitFor({ timeout: 15000 });
+    assert.equal(await b.getByRole('navigation').getByRole('button', { name: 'Clientes', exact: true }).count(), 0);
+    assert.equal(await b.locator('.tl-cab > span:not(.tl-esquina)').count(), 1);
+    await b.screenshot({ path: path.join(out, 'e2e-panel-5-barbero.png') });
+    ok('el barbero ve solo su agenda y no ve clientes ni ajustes del dueño');
+    await b.close();
+  }
+
   assert.deepEqual(errors, [], `errores de página: ${errors.join(' | ')}`);
   ok('sin errores de JavaScript');
   await browser.close();
