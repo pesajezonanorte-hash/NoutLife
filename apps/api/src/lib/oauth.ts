@@ -79,6 +79,8 @@ export function getAllowedOrigins(): string[] {
       // Sitio de la tienda (módulo store): sus POST llegan por su reescritura con su Origin.
       'https://voltio.noutlife.site',
       'https://voltio-black.vercel.app',
+      // Sitios de negocios con agenda (módulo booking): sus POST llegan por su reescritura con su Origin.
+      'https://balbervip.noutlife.site',
       'http://localhost:5173',
       'http://localhost:3000',
       'https://tourmaline-sherbet-90125b.netlify.app',
