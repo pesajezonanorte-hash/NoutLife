@@ -47,8 +47,8 @@ function ceiling() {
   const tmp = new THREE.Color();
   edges.forEach((e, i) => {
     // Los colores del local (arcoíris), con poca saturación: la luz manda, no el color.
-    const hue = (Math.atan2(e.cz - GRID_Z, e.cx) / (Math.PI * 2) + 1) % 1;
-    tmp.setHSL(hue, 0.32, 0.42);
+    const hue = (Math.atan2(e.cz - GRID_Z, e.cx) / (Math.PI * 2) + 0.83) % 1; // ámbar sobre la cámara, fríos al fondo
+    tmp.setHSL(hue, 0.28, 0.42);
     tmp.lerp(new THREE.Color(0.55, 0.42, 0.22), 0.35); // un poco hacia el oro de la marca
     color.set([tmp.r, tmp.g, tmp.b], i * 3);
     phase[i] = e.ring * 0.9 + (i % 6) * 0.05;
@@ -225,6 +225,8 @@ export async function mountScene({ canvas, escena, sillon }) {
     drawView(heroEl, heroCam, (r) => {
       // La bajada: arriba se mira el techo; al terminar la portada, el sillón.
       const p = ease(Math.min(1, Math.max(0, -r.top / Math.max(1, r.height))));
+      const tall = r.width / r.height < 0.8; // en celular vertical se abre el lente para ver más techo
+      if (heroCam.fov !== (tall ? 66 : 52)) { heroCam.fov = tall ? 66 : 52; heroCam.updateProjectionMatrix(); }
       heroCam.position.set(lerp(0.0, 0.2, p), lerp(1.55, 1.2, p), lerp(3.9, 3.3, p));
       lookHero.set(lerp(0, 0.05, p), lerp(4.1, 0.8, p), lerp(-1.2, 0, p));
       heroCam.lookAt(lookHero);

@@ -148,7 +148,7 @@ function Timeline({ data, day, from, to, hours, nowMin, mins, onOpen, onNew, rel
             }
             const exceptions = data.exceptions.filter((e) => e.kind === 'cierre' && (e.staffId === null || e.staffId === s.id));
             return (
-              <div class="tl-col" key={s.id} role="list" aria-label={`Agenda de ${s.displayName}`}>
+              <div class="tl-col" key={s.id} role="group" aria-label={`Agenda de ${s.displayName}`}>
                 {work.map(([a, b], i) => <span key={`w${i}`} class="tl-turno" style={`top:${(a - from) * PX}px;height:${(b - a) * PX}px`} aria-hidden="true" />)}
                 {exceptions.map((e) => {
                   const a = Math.max(from, mins(e.startsAt)), b = Math.min(to, mins(e.endsAt));
@@ -166,7 +166,7 @@ function Timeline({ data, day, from, to, hours, nowMin, mins, onOpen, onNew, rel
                   const dragging = drag?.id === a.id;
                   const movable = a.status === 'confirmada' || a.status === 'en_silla';
                   return (
-                    <div key={a.id} role="listitem" class={`tl-cita st-${a.status}${a.demo ? ' es-demo' : ''}${a.demo || a.status === 'no_llego' ? ' carril-b' : ''}${dragging ? ' arrastrando' : ''}`}
+                    <div key={a.id} class={`tl-cita st-${a.status}${a.demo ? ' es-demo' : ''}${a.demo || a.status === 'no_llego' ? ' carril-b' : ''}${dragging ? ' arrastrando' : ''}`}
                       style={`top:${top}px;height:${h}px;${dragging ? `transform:translate(${drag.dx}px,${drag.dy}px)` : ''}`}>
                       <button type="button" class="tl-cita-abrir" onClick={() => onOpen(a.id)}>
                         <span class="tl-cita-hora">{clock(mins(a.startsAt))}</span>
