@@ -2702,3 +2702,279 @@ model StoreFile {
   @@index([orderId])
   @@map("store_files")
 }
+
+// ─── Agenda (módulo booking) ─────────────────────────────────────────────────
+// Reservas para negocios con turnos (barberías). Cada tabla lleva su negocio, así un
+// mismo despliegue sirve a varios. Ver services/booking.service.ts y lib/booking.ts.
+// En la base hay además dos restricciones de exclusión (btree_gist) que impiden dos
+// citas activas del mismo barbero que se crucen: ver lib/booking-migrations.ts.
+
+model BookingBusiness {
+  id                String               @id @default(cuid())
+  slug              String               @unique
+  name              String
+  timezone          String               @default("America/Bogota")
+  currency          String               @default("COP")
+  codePrefix        String               @default("CT")
+  phone             String               @default("")
+  whatsappUrl       String               @default("")
+  address           String               @default("")
+  area              String               @default("")
+  city              String               @default("")
+  lat               Float?
+  lng               Float?
+  instagram         String               @default("")
+  tiktok            String               @default("")
+  siteUrl           String               @default("")
+  slotStepMin       Int                  @default(15)
+  minLeadMin        Int                  @default(60)
+  maxAdvanceDays    Int                  @default(21)
+  cancelCutoffMin   Int                  @default(120)
+  maxActivePerPhone Int                  @default(2)
+  bufferMin         Int                  @default(0)
+  hoursConfirmed    Boolean              @default(false)
+  rulesConfirmed    Boolean              @default(false)
+  /// Apagado: la página funciona en modo demostración con `demoCode`.
+  bookingsOpen      Boolean              @default(false)
+  demoCode          String               @default("")
+  privacyOwner      String               @default("")
+  privacyContact    String               @default("")
+  active            Boolean              @default(true)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  staff             BookingStaff[]
+  services          BookingService[]
+  hours             BookingHours[]
+  exceptions        BookingException[]
+  customers         BookingCustomer[]
+  appointments      BookingAppointment[]
+  files             BookingFile[]
+  members           BookingMember[]
+
+  @@map("booking_businesses")
+}
+
+model BookingStaff {
+  id           String                @id @default(cuid())
+  businessId   String
+  displayName  String
+  role         String                @default("barbero")
+  tagline      String                @default("")
+  bookable     Boolean               @default(true)
+  /// Sin consentimiento no se publican nombre, frase ni foto.
+  consent      Boolean               @default(false)
+  consentAt    DateTime?
+  consentNote  String                @default("")
+  sortOrder    Int                   @default(0)
+  active       Boolean               @default(true)
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  business     BookingBusiness       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  services     BookingStaffService[]
+  hours        BookingHours[]
+  exceptions   BookingException[]
+  appointments BookingAppointment[]
+  files        BookingFile[]
+  members      BookingMember[]
+
+  @@index([businessId])
+  @@map("booking_staff")
+}
+
+model BookingService {
+  id                String                      @id @default(cuid())
+  businessId        String
+  name              String
+  category          String                      @default("")
+  description       String                      @default("")
+  priceCop          Int
+  durationMin       Int
+  priceConfirmed    Boolean                     @default(false)
+  durationConfirmed Boolean                     @default(false)
+  sortOrder         Int                         @default(0)
+  active            Boolean                     @default(true)
+  createdAt         DateTime                    @default(now())
+  updatedAt         DateTime                    @updatedAt
+  business          BookingBusiness             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staff             BookingStaffService[]
+  appointments      BookingAppointmentService[]
+
+  @@index([businessId])
+  @@map("booking_services")
+}
+
+/// Sin filas, el barbero hace todos los servicios.
+model BookingStaffService {
+  id        String         @id @default(cuid())
+  staffId   String
+  serviceId String
+  staff     BookingStaff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  service   BookingService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, serviceId])
+  @@index([serviceId])
+  @@map("booking_staff_services")
+}
+
+/// Sin barbero: horario del local. Varias franjas por día.
+model BookingHours {
+  id         String          @id @default(cuid())
+  businessId String
+  staffId    String?
+  weekday    Int
+  startMin   Int
+  endMin     Int
+  business   BookingBusiness @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staff      BookingStaff?   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([staffId])
+  @@map("booking_hours")
+}
+
+model BookingException {
+  id         String          @id @default(cuid())
+  businessId String
+  staffId    String?
+  kind       String
+  reason     String          @default("bloqueo")
+  note       String          @default("")
+  startsAt   DateTime
+  endsAt     DateTime
+  createdAt  DateTime        @default(now())
+  business   BookingBusiness @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staff      BookingStaff?   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, startsAt])
+  @@index([staffId])
+  @@map("booking_exceptions")
+}
+
+model BookingCustomer {
+  id           String               @id @default(cuid())
+  businessId   String
+  name         String
+  whatsapp     String
+  notes        String               @default("")
+  consentAt    DateTime?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  business     BookingBusiness      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  appointments BookingAppointment[]
+
+  @@unique([businessId, whatsapp])
+  @@map("booking_customers")
+}
+
+model BookingAppointment {
+  id               String                      @id @default(uuid())
+  businessId       String
+  code             String                      @unique
+  staffId          String
+  customerId       String
+  customerName     String
+  startsAt         DateTime
+  endsAt           DateTime
+  /// Fin más el tiempo entre citas: el rango que ocupa la silla.
+  busyUntil        DateTime
+  status           String                      @default("confirmada")
+  source           String                      @default("web")
+  /// Eligió «el primero disponible» (al reprogramar puede cambiar de barbero).
+  anyStaff         Boolean                     @default(false)
+  /// Reserva de prueba (modo demostración): nunca bloquea a un cliente real.
+  demo             Boolean                     @default(false)
+  totalPriceCop    Int
+  totalDurationMin Int
+  note             String                      @default("")
+  manageTokenHash  String?                     @unique
+  idempotencyKey   String?
+  consentAt        DateTime?
+  policyVersion    String                      @default("")
+  ipHash           String?
+  cancelledAt      DateTime?
+  cancelledBy      String?
+  cancelReason     String                      @default("")
+  createdAt        DateTime                    @default(now())
+  updatedAt        DateTime                    @updatedAt
+  business         BookingBusiness             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staff            BookingStaff                @relation(fields: [staffId], references: [id])
+  customer         BookingCustomer             @relation(fields: [customerId], references: [id])
+  services         BookingAppointmentService[]
+  events           BookingAppointmentEvent[]
+  files            BookingFile[]
+
+  @@unique([businessId, idempotencyKey])
+  @@index([businessId, startsAt])
+  @@index([staffId, startsAt])
+  @@index([customerId])
+  @@map("booking_appointments")
+}
+
+model BookingAppointmentService {
+  id            String             @id @default(cuid())
+  appointmentId String
+  serviceId     String?
+  name          String
+  priceCop      Int
+  durationMin   Int
+  sortOrder     Int                @default(0)
+  appointment   BookingAppointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  service       BookingService?    @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([appointmentId])
+  @@index([serviceId])
+  @@map("booking_appointment_services")
+}
+
+model BookingAppointmentEvent {
+  id            String             @id @default(cuid())
+  appointmentId String
+  type          String
+  fromStatus    String?
+  toStatus      String?
+  fromStartsAt  DateTime?
+  toStartsAt    DateTime?
+  actor         String
+  note          String             @default("")
+  createdAt     DateTime           @default(now())
+  appointment   BookingAppointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId, createdAt])
+  @@map("booking_appointment_events")
+}
+
+model BookingFile {
+  id            String              @id @default(cuid())
+  businessId    String
+  appointmentId String?
+  staffId       String?
+  kind          String
+  mime          String
+  size          Int
+  bytes         Bytes
+  createdAt     DateTime            @default(now())
+  business      BookingBusiness     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  appointment   BookingAppointment? @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  staff         BookingStaff?       @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([appointmentId])
+  @@index([staffId])
+  @@map("booking_files")
+}
+
+/// Quién entra al panel. `userId` es la cuenta de NoutLife (sin llave foránea: no se toca `users`).
+model BookingMember {
+  id         String          @id @default(cuid())
+  businessId String
+  userId     String
+  role       String
+  staffId    String?
+  createdAt  DateTime        @default(now())
+  business   BookingBusiness @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staff      BookingStaff?   @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@unique([businessId, userId])
+  @@index([userId])
+  @@map("booking_members")
+}
