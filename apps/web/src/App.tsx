@@ -15,6 +15,7 @@ import { PlanGate } from './components/billing/PlanGate';
 import { TrialNotice } from './components/billing/TrialNotice';
 import { GiftWelcome } from './components/billing/GiftWelcome';
 import { PendingReward } from './components/billing/PendingReward';
+import { PendingBusinessPanel } from './components/billing/PendingBusinessPanel';
 import { PendingApprovalGate } from './components/billing/PendingApprovalGate';
 import { LockedZone } from './components/billing/LockedZone';
 import { priceListFor, type ProZone } from './lib/plan';
@@ -40,6 +41,7 @@ import { isNativeApp } from './lib/native';
 // un flash de carga innecesario.
 const loaders = {
   LoginPage: () => import('./pages/Login'),
+  NegocioEntrarPage: () => import('./pages/Negocio/Entrar'),
   LegalPage: () => import('./pages/Legal'),
   DashboardPage: () => import('./pages/Dashboard'),
   ProfilePage: () => import('./pages/Profile'),
@@ -145,6 +147,7 @@ const routeLoaders: Record<string, PageImport> = {
   '/faq': loaders.FAQPage,
   '/plan': loaders.PlanPage,
   '/claim': loaders.ClaimPage,
+  '/negocio/entrar': loaders.NegocioEntrarPage,
 };
 
 // Rutas que solo redirigen (no esperan ningún bundle).
@@ -551,6 +554,8 @@ export default function App() {
           <Route path="/i/:username" element={<SafePage><DeferredLazyPage load={loaders.InvitePage} /></SafePage>} />
           {/* Enlace de recompensa (Instagram): público; canjear pide sesión. */}
           <Route path="/claim" element={<SafePage><DeferredLazyPage load={loaders.ClaimPage} /></SafePage>} />
+          {/* Panel de un negocio con agenda (módulo booking): solo pide la sesión, no el onboarding. */}
+          <Route path="/negocio/entrar" element={<SafePage><DeferredLazyPage load={loaders.NegocioEntrarPage} /></SafePage>} />
           <Route
             path="/onboarding"
             element={
@@ -578,6 +583,7 @@ export default function App() {
           />
         </Routes>
       )}
+      {!showSplash && <PendingBusinessPanel />}
     </ErrorBoundary>
   );
 }
