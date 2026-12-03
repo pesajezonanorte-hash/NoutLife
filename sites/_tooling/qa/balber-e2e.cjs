@@ -47,9 +47,12 @@ async function apiCall(p, { method = 'GET', body, ip = '10.9.9.9', token } = {})
   assert.ok(await page.locator('.es-lista').count());
   await page.getByRole('button', { name: 'Ver como panal' }).click();
   ok('la vista de lista y el panal muestran las mismas horas');
-  const firstFree = page.locator('.celda.libre input').first();
-  const slotValue = await firstFree.getAttribute('value');
-  await page.locator('.celda.libre').first().click();
+  // Con cambios hasta 120 min antes de la cita: se escoge una hora con al menos 3 h de margen.
+  const LEJOS = Date.now() + 3 * 3600e3;
+  const idx = await page.locator('.celda.libre').evaluateAll((els, lejos) => els.findIndex((el) => Date.parse(el.querySelector('input').value) > lejos), LEJOS);
+  assert.ok(idx >= 0, 'hay una hora con 3 h de margen');
+  const slotValue = await page.locator('.celda.libre input').nth(idx).getAttribute('value');
+  await page.locator('.celda.libre').nth(idx).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByLabel('Nombre', { exact: true }).fill('Prueba E2E');
   await page.getByLabel('WhatsApp', { exact: true }).fill('3005550101');
@@ -75,7 +78,9 @@ async function apiCall(p, { method = 'GET', body, ip = '10.9.9.9', token } = {})
   await shot('5-cita');
   await page.getByRole('button', { name: 'Cambiar la hora' }).click();
   await page.locator('.celda.libre').first().waitFor();
-  const target = page.locator('.celda.libre').nth(3);
+  const idx2 = await page.locator('.celda.libre').evaluateAll((els, { lejos, actual }) => els.findIndex((el) => { const v = el.querySelector('input').value; return Date.parse(v) > lejos && v !== actual; }), { lejos: Date.now() + 3 * 3600e3, actual: slotValue });
+  assert.ok(idx2 >= 0, 'hay otra hora con 3 h de margen para mover la cita');
+  const target = page.locator('.celda.libre').nth(idx2);
   const newValue = await target.locator('input').getAttribute('value');
   await target.click();
   await page.getByRole('button', { name: /^Cambiar a/ }).click();
