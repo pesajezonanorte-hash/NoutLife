@@ -44,7 +44,7 @@ function paintProfile(p) {
   const hours = Math.round(p.rules.cancelCutoffMin / 60);
   $('[data-faq-reservar]').textContent = p.bookingsOpen
     ? 'Sí. Elige servicio, barbero y hora; la reserva queda confirmada al instante.'
-    : 'Por ahora la barbería agenda por WhatsApp. La reserva en la página está en modo demostración.';
+    : 'Por ahora la barbería agenda por WhatsApp.';
   $('[data-faq-cambio]').textContent = `Al reservar te damos un enlace privado para cambiar la hora o cancelar, hasta ${hours === 1 ? '1 hora' : `${hours} horas`} antes de la cita. Después de eso, escríbenos por WhatsApp.`;
 }
 

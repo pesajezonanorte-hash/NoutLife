@@ -16,7 +16,7 @@ const st = {
   staffId: signal('any'),
   day: signal(null),
   slot: signal(null),
-  form: signal({ name: '', whatsapp: '', note: '', consent: false, demoCode: '', website: '' }),
+  form: signal({ name: '', whatsapp: '', note: '', consent: false, website: '' }),
   photo: signal(null),
   idem: signal(uuid()),
   result: signal(null),
@@ -65,7 +65,6 @@ function Reserva({ initialProfile, opener, onDone, lenis }) {
   const staffOptions = profile ? profile.staff.filter((p) => p.bookable && p.role === 'barbero') : [];
   const steps = ['servicios', ...(staffOptions.length ? ['barbero'] : []), 'hora', 'datos'];
   const index = steps.indexOf(step);
-  const demo = profile ? !profile.bookingsOpen : false;
 
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [step, Boolean(profile)]);
 
@@ -97,25 +96,15 @@ function Reserva({ initialProfile, opener, onDone, lenis }) {
           </div>
         ) : (
           <>
-            {demo && step !== 'listo' && <DemoNote phone={profile.phone} />}
             {step === 'servicios' && <StepServicios profile={profile} heading={heading} onNext={next} />}
             {step === 'barbero' && <StepBarbero profile={profile} staff={staffOptions} heading={heading} onNext={next} />}
             {step === 'hora' && <StepHora profile={profile} heading={heading} onNext={next} />}
-            {step === 'datos' && <StepDatos profile={profile} demo={demo} heading={heading} onTaken={() => go('hora')} onDone={() => go('listo')} />}
+            {step === 'datos' && <StepDatos profile={profile} heading={heading} onTaken={() => go('hora')} onDone={() => go('listo')} />}
             {step === 'listo' && <StepListo profile={profile} heading={heading} onClose={close} />}
           </>
         )}
       </div>
     </div>
-  );
-}
-
-function DemoNote({ phone }) {
-  return (
-    <p class="demo-aviso">
-      <strong>Modo demostración.</strong> La barbería todavía no recibe reservas por aquí. Para una cita real,{' '}
-      <a href={`https://wa.me/${waNumber(phone)}?text=${encodeURIComponent('Hola BALBER VIP, quiero agendar una cita.')}`} target="_blank" rel="noopener">escríbenos por WhatsApp</a>.
-    </p>
   );
 }
 
@@ -279,7 +268,7 @@ const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const takenState = { taken: [], alternatives: [], message: '' };
 
 // ─── 4. Datos ───────────────────────────────────────────────────────────────
-function StepDatos({ profile, demo, heading, onTaken, onDone }) {
+function StepDatos({ profile, heading, onTaken, onDone }) {
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState(null);
@@ -296,7 +285,6 @@ function StepDatos({ profile, demo, heading, onTaken, onDone }) {
     if (f.name.trim().length < 2) e.name = 'Escribe tu nombre.';
     if (!normalizePhone(f.whatsapp)) e.whatsapp = 'Escribe un celular de 10 dígitos que empiece por 3.';
     if (!f.consent) e.consent = 'Para reservar, acepta el tratamiento de tus datos.';
-    if (demo && !f.demoCode.trim()) e.demoCode = 'Escribe el código de prueba, o reserva de verdad por WhatsApp.';
     setErrors(e);
     const first = Object.keys(e)[0];
     if (first) document.getElementById(`dato-${first}`)?.focus();
@@ -319,7 +307,7 @@ function StepDatos({ profile, demo, heading, onTaken, onDone }) {
     try {
       const body = {
         services: st.services.value, staffId: st.staffId.value, start: st.slot.value, name: f.name.trim(), whatsapp: f.whatsapp, note: f.note.trim(),
-        consent: true, website: f.website, elapsedMs: Date.now() - st.openedAt, idempotencyKey: st.idem.value, ...(demo ? { demoCode: f.demoCode.trim() } : {}),
+        consent: true, website: f.website, elapsedMs: Date.now() - st.openedAt, idempotencyKey: st.idem.value
       };
       const res = await api(`/b/${SLUG}/appointments`, { method: 'POST', body, timeout: 20_000 });
       st.result.value = { ...res, photoState: st.photo.value ? 'subiendo' : null };
@@ -345,9 +333,6 @@ function StepDatos({ profile, demo, heading, onTaken, onDone }) {
         availability.key = null;
         st.slot.value = null;
         onTaken();
-      } else if (err.code === 'DEMO_CODE' || err.code === 'BOOKINGS_CLOSED') {
-        setErrors({ demoCode: err.message });
-        document.getElementById('dato-demoCode')?.focus();
       } else if (err.code === 'WHATSAPP') {
         setErrors({ whatsapp: err.message });
       } else {
@@ -391,13 +376,6 @@ function StepDatos({ profile, demo, heading, onTaken, onDone }) {
           {photoError ? <p class="campo-error">{photoError}</p> : <p class="campo-ayuda">JPG, PNG o WebP. Se borra 30 días después de la cita.</p>}
         </div>
         <div class="trampa" aria-hidden="true"><label>Sitio web<input tabIndex={-1} autocomplete="off" value={f.website} onInput={(e) => set({ website: e.currentTarget.value })} /></label></div>
-        {demo && (
-          <div class={`campo${errors.demoCode ? ' con-error' : ''}`}>
-            <label for="dato-demoCode">Código de prueba</label>
-            <input id="dato-demoCode" autocomplete="off" autocapitalize="characters" spellcheck={false} value={f.demoCode} onInput={(e) => set({ demoCode: e.currentTarget.value })} aria-invalid={errors.demoCode ? 'true' : 'false'} aria-describedby="ayuda-demo" />
-            {errors.demoCode ? <p class="campo-error" id="ayuda-demo">{errors.demoCode}</p> : <p class="campo-ayuda" id="ayuda-demo">Solo para probar la página. La cita queda marcada como prueba.</p>}
-          </div>
-        )}
         <label class={`check${errors.consent ? ' con-error' : ''}`}>
           <input id="dato-consent" type="checkbox" checked={f.consent} onChange={(e) => set({ consent: e.currentTarget.checked })} aria-describedby={errors.consent ? 'err-consent' : undefined} />
           <span>Autorizo a BALBER VIP a usar mi nombre, mi WhatsApp y lo que adjunte solo para gestionar esta cita (Ley 1581 de 2012). <a href="/privacidad" target="_blank" rel="noopener">Aviso de privacidad</a>.</span>
@@ -406,7 +384,7 @@ function StepDatos({ profile, demo, heading, onTaken, onDone }) {
         {failure && <ErrorBox error={failure} onRetry={() => sheetSubmit()} phone={profile.phone} summary={summary} />}
       </div>
       <Footer line={when} sub={cop(price)}>
-        <button type="submit" class="btn btn-oro btn-lg" disabled={sending} aria-busy={sending ? 'true' : 'false'} id="btn-confirmar">{sending ? 'Confirmando…' : demo ? 'Confirmar reserva de prueba' : 'Confirmar reserva'}</button>
+        <button type="submit" class="btn btn-oro btn-lg" disabled={sending} aria-busy={sending ? 'true' : 'false'} id="btn-confirmar">{sending ? 'Confirmando…' : 'Confirmar reserva'}</button>
       </Footer>
     </form>
   );
@@ -427,7 +405,7 @@ function StepListo({ profile, heading, onClose }) {
   const waText = `Hola ${profile.name}, reservé por la página: ${services} el ${when}. Código ${a.code}. A nombre de ${a.customerFirstName}.`;
   const addToCalendar = () => downloadIcs(`cita-${a.code}.ics`, buildIcs({
     uid: `${a.code}@balbervip.noutlife.site`, start, end: new Date(a.endsAt),
-    summary: `${a.demo ? 'Cita de prueba' : 'Cita'} en ${profile.name}`,
+    summary: `Cita en ${profile.name}`,
     location: `${profile.address}, ${profile.area}, ${profile.city}`,
     description: `${services}. Código ${a.code}.\nCambiar o cancelar: ${link}`, url: link,
   }));
@@ -439,8 +417,7 @@ function StepListo({ profile, heading, onClose }) {
     <>
       <div data-lenis-prevent class="reserva-cuerpo listo">
         <Seal demo={a.demo} />
-        <h2 class="reserva-titulo" id="reserva-titulo" tabIndex={-1} ref={heading}>{a.demo ? 'Reserva de prueba confirmada' : 'Reserva confirmada'}</h2>
-        {a.demo && <p class="demo-aviso">Es una prueba: no aparta tu turno. Para una cita real, escríbele a la barbería por WhatsApp.</p>}
+        <h2 class="reserva-titulo" id="reserva-titulo" tabIndex={-1} ref={heading}>Reserva confirmada</h2>
         <p class="codigo" aria-label={`Código ${a.code.split('').join(' ')}`}>{a.code}</p>
         <p class="listo-linea">{capital(when)}</p>
         <p class="listo-linea">{services}, {cop(a.priceCop)}</p>
