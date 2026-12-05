@@ -51,7 +51,7 @@ function CitaApp({ token }) {
   if (mode === 'cancelar') return <Cancelar cita={c} token={token} heading={heading} onCancel={() => setMode('ver')} onDone={(cita) => { update(cita); setMode('ver'); setDone('cancelada'); }} />;
 
   const statusLine = {
-    confirmada: 'Cita confirmada',
+    confirmada: c.demo ? 'Reserva de prueba confirmada' : 'Cita confirmada',
     en_silla: 'En la silla',
     atendida: 'Atendida. Gracias por venir.',
     no_llego: 'Marcada como «no llegó»',
@@ -63,6 +63,7 @@ function CitaApp({ token }) {
       {done && <Seal demo={c.demo} />}
       <p class={`cita-estado estado-${c.status}`}>{done === 'cambiada' ? 'Hora cambiada' : done === 'cancelada' ? 'Cita cancelada' : statusLine}</p>
       <h1 class="reserva-titulo" tabIndex={-1} ref={heading}>{when}</h1>
+      {c.demo && <p class="demo-aviso">Es una reserva de prueba: no aparta un turno real en la barbería.</p>}
       <dl class="cita-datos">
         <div><dt>Servicios</dt><dd>{services}</dd></div>
         <div><dt>Duración</dt><dd>{minutesLabel(c.durationMin)}</dd></div>
@@ -91,7 +92,7 @@ function CitaApp({ token }) {
       <div class="cita-acciones secundarias">
         {c.status === 'confirmada' && (
           <button type="button" class="btn btn-linea" onClick={() => downloadIcs(`cita-${c.code}.ics`, buildIcs({
-            uid: `${c.code}@balbervip.noutlife.site`, start, end: new Date(c.endsAt), summary: `Cita en ${c.business.name}`,
+            uid: `${c.code}@balbervip.noutlife.site`, start, end: new Date(c.endsAt), summary: `${c.demo ? 'Cita de prueba' : 'Cita'} en ${c.business.name}`,
             location: `${c.business.address}, ${c.business.area}, ${c.business.city}`, description: `${services}. Código ${c.code}.\nCambiar o cancelar: ${location.href}`, url: location.href,
           }))}><svg class="ico"><use href="#i-cal" /></svg><span>Agregar a mi calendario</span></button>
         )}
