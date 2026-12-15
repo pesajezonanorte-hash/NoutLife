@@ -255,6 +255,7 @@ model User {
   notebooks               Notebook[]
   reminderSnoozes         ReminderSnooze[]
   idempotencyKeys         IdempotencyKey[]
+  mcpGrants               McpGrant[]
   sleepLogs               SleepLog[]
   journalEntries          JournalEntry[]
   inventoryItems          InventoryItem[]
@@ -2977,4 +2978,28 @@ model BookingMember {
   @@unique([businessId, userId])
   @@index([userId])
   @@map("booking_members")
+}
+
+/// Acceso que la persona dio a un cliente MCP (p. ej. Claude) desde la página «Permitir».
+/// Guarda solo huellas SHA-256 del código y del token de renovación; revocar el acceso corta
+/// también los tokens de acceso vigentes (cada uno lleva el id del permiso).
+model McpGrant {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId         String
+  clientName       String
+  redirectUri      String
+  scope            String    @default("noutlife")
+  /// Código de autorización de un solo uso (huella) y su PKCE S256; se borran al canjearlo.
+  codeHash         String?   @unique
+  codeChallenge    String?
+  codeExpiresAt    DateTime?
+  refreshTokenHash String?   @unique
+  lastUsedAt       DateTime?
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([userId])
+  @@map("mcp_grants")
 }

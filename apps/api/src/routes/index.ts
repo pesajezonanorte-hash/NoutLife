@@ -61,6 +61,9 @@ import officeRoutes          from './office.routes';
 import pulseRoutes           from './pulse.routes';
 import storeRoutes           from './store.routes';
 import bookingRoutes         from './booking.routes';
+// Conector de Claude (MCP) y su OAuth
+import oauthRoutes           from './oauth.routes';
+import mcpRoutes             from './mcp.routes';
 
 const router = Router();
 
@@ -124,6 +127,8 @@ router.use('/office',       officeRoutes);
 router.use('/pulse',        pulseRoutes);
 router.use('/store',        storeRoutes);
 router.use('/booking',      bookingRoutes);
+router.use('/oauth',        oauthRoutes);
+router.use('/mcp',          mcpRoutes);
 
 router.get('/health', (_req, res) => {
   res.json({ status: 'ok', version: '10.0.0', timestamp: new Date().toISOString() });

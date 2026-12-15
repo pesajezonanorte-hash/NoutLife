@@ -11,6 +11,7 @@ import { globalLimiter } from './middleware/rate-limit.middleware';
 import { initScheduler } from './jobs/scheduler';
 import { prisma, ensureDbMigrated } from './lib/prisma';
 import { getAllowedOrigins, isAllowedOrigin } from './lib/oauth';
+import { authorizationServerMetadata, protectedResourceMetadata } from './lib/mcp-oauth';
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
@@ -69,6 +70,20 @@ app.get('/', (_req, res) => {
 app.get('/health', (_req, res) => {
   res.status(200).json({ status: 'ok' });
 });
+
+// ─── Descubrimiento OAuth del conector MCP (RFC 8414 / RFC 9728) ─────────────
+// La web reenvía /.well-known/oauth-* aquí (apps/web/vercel.json). El sufijo de ruta
+// (p. ej. /api/v1/mcp) es opcional: hay un solo recurso y un solo emisor.
+const wellKnown = (payload: () => object) => (_req: express.Request, res: express.Response) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.json(payload());
+};
+app.get(['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/*'], wellKnown(protectedResourceMetadata));
+app.get(
+  ['/.well-known/oauth-authorization-server', '/.well-known/oauth-authorization-server/*', '/.well-known/openid-configuration', '/.well-known/openid-configuration/*'],
+  wellKnown(authorizationServerMetadata),
+);
 
 // ─── Parsing ─────────────────────────────────────────────────────────────────
 // Las fotos (perfil y gremio) viajan como data URL JPEG: 100 kB por defecto se queda corto.
