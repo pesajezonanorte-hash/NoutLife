@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import jwt from 'jsonwebtoken';
-import { siteOrigin } from './oauth';
+import { DEFAULT_SITE_URL } from './oauth';
 
 /**
  * OAuth 2.1 del conector MCP (Claude u otro cliente MCP).
@@ -43,10 +43,14 @@ function safeEqual(a: string, b: string): boolean {
 
 // ─── URLs públicas ───────────────────────────────────────────────────────────
 
-/** Dominio donde Claude ve el conector. MCP_PUBLIC_ORIGIN lo fija si WEB_URL apunta a otro sitio. */
+/**
+ * Dominio donde Claude ve el conector. Es noutlife.site salvo que MCP_PUBLIC_ORIGIN diga otro.
+ * No sale de WEB_URL: en producción apunta al dominio de Vercel, y Claude rechaza los metadatos
+ * si el recurso no es la misma URL que se agregó (y la cookie de sesión vive en noutlife.site).
+ */
 export function publicOrigin(): string {
   const configured = process.env.MCP_PUBLIC_ORIGIN?.trim().replace(/\/+$/, '');
-  return configured || siteOrigin();
+  return configured || DEFAULT_SITE_URL;
 }
 
 export function mcpResourceUrl(): string {
