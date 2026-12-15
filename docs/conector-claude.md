@@ -18,7 +18,7 @@ Resumen del día, diario, comidas y agua, sueño, asistencia al gimnasio, entren
 ## Variables de entorno (API)
 
 - `MCP_OAUTH_SECRET` (opcional): secreto para firmar clientes y tokens del conector. Si falta, se deriva de `JWT_SECRET`. Cambiarlo invalida todas las conexiones.
-- `MCP_PUBLIC_ORIGIN` (opcional): origen público si no es el de `siteOrigin()` (por defecto `https://noutlife.site`).
+- `MCP_PUBLIC_ORIGIN` (opcional): origen público del conector. Por defecto `https://noutlife.site`; no se toma de `WEB_URL`.
 
 ## Seguridad
 
