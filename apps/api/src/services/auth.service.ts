@@ -245,6 +245,30 @@ export async function refreshAccessToken(refreshToken: string, deviceId?: string
   return { accessToken, refreshToken: nextRefreshToken, user: { ...sanitizeUser(userForResponse), subscription } };
 }
 
+/**
+ * Quién tiene la sesión abierta en este navegador, a partir de la cookie de renovación,
+ * sin renovarla (la cookie sigue siendo la de la web). La usa la página «Permitir» del
+ * conector de Claude. Devuelve null si no hay sesión válida.
+ */
+export async function sessionUserFromRefreshToken(refreshToken: string | undefined): Promise<{ id: string; email: string; username: string } | null> {
+  if (!refreshToken) return null;
+  let payload: { userId: string; fid?: string };
+  try {
+    payload = verifyRefreshToken(refreshToken);
+  } catch {
+    return null;
+  }
+  const user = await prisma.user.findUnique({
+    where: { id: payload.userId },
+    select: { id: true, email: true, username: true, refreshTokenHash: true },
+  });
+  if (!user?.refreshTokenHash) return null;
+  const valid = isFamily(user.refreshTokenHash)
+    ? payload.fid === user.refreshTokenHash
+    : await bcrypt.compare(refreshToken, user.refreshTokenHash);
+  return valid ? { id: user.id, email: user.email, username: user.username } : null;
+}
+
 export async function logoutUser(userId: string) {
   await prisma.user.update({
     where: { id: userId },
