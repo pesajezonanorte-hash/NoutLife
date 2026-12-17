@@ -73,8 +73,12 @@ router.post('/', requireMcpToken, async (req: McpRequest, res: Response) => {
 });
 
 // Sin flujo SSE del servidor ni sesiones que cerrar.
-router.get('/', (_req, res) => { res.setHeader('Allow', 'POST'); res.status(405).json(rpcError(null, -32000, 'Método no permitido.')); });
-router.delete('/', (_req, res) => { res.setHeader('Allow', 'POST'); res.status(405).json(rpcError(null, -32000, 'Método no permitido.')); });
+// Sin token, GET y DELETE también responden 401 con WWW-Authenticate: algunos clientes
+// (la app de Claude) prueban primero con GET y, si reciben 405, nunca llegan a OAuth.
+// Con un token válido siguen siendo 405, porque no hay flujo SSE ni sesiones que cerrar.
+const methodNotAllowed = (_req: Request, res: Response) => { res.setHeader('Allow', 'POST'); res.status(405).json(rpcError(null, -32000, 'Método no permitido.')); };
+router.get('/', requireMcpToken, methodNotAllowed);
+router.delete('/', requireMcpToken, methodNotAllowed);
 
 export async function handleRpc(userId: string, method: string, params: Record<string, unknown>, id: string | number) {
   switch (method) {
