@@ -207,6 +207,17 @@ test('the MCP endpoint asks for OAuth and says where to find it', async () => {
   assert.equal(web.status, 401, 'a web session token is not a connector token');
 });
 
+test('GET and DELETE without a token also ask for OAuth instead of answering 405', async () => {
+  for (const method of ['GET', 'DELETE']) {
+    const res = await fetch(`${base}/api/v1/mcp`, { method, headers: { accept: 'text/event-stream' } });
+    assert.equal(res.status, 401, `${method} without a token`);
+    assert.match(res.headers.get('www-authenticate') ?? '', /^Bearer .*resource_metadata="https:\/\/noutlife\.site\/\.well-known\/oauth-protected-resource\/api\/v1\/mcp"/);
+  }
+  const bad = await fetch(`${base}/api/v1/mcp`, { headers: { authorization: 'Bearer nope' } });
+  assert.equal(bad.status, 401);
+  assert.match(bad.headers.get('www-authenticate') ?? '', /error="invalid_token"/);
+});
+
 test('dynamic registration returns a usable client', async () => {
   const res = await fetch(`${base}/api/v1/oauth/register`, {
     method: 'POST',
