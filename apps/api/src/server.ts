@@ -11,20 +11,14 @@ import { initScheduler } from './jobs/scheduler';
 import { prisma, ensureDbMigrated } from './lib/prisma';
 import { getAllowedOrigins, isAllowedOrigin } from './lib/oauth';
 import { appCors } from './lib/connector-cors';
+import { migrationGate } from './lib/migration-gate';
 import { authorizationServerMetadata, protectedResourceMetadata } from './lib/mcp-oauth';
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
 
 // ─── Dynamic DB Migration Middleware ──────────────────────────
-app.use(async (_req, _res, next) => {
-  try {
-    await ensureDbMigrated();
-  } catch (err) {
-    console.error('Migration middleware error:', err);
-  }
-  next();
-});
+app.use(migrationGate(ensureDbMigrated));
 
 const allowedOrigins = getAllowedOrigins();
 

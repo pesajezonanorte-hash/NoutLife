@@ -10,6 +10,7 @@ import {
   checkClientSecret,
   checkConsentToken,
   consentToken,
+  formActionSource,
   isValidCodeChallenge,
   mcpResourceUrl,
   parseClientId,
@@ -35,6 +36,7 @@ const router = Router();
 router.post('/register', (req: Request, res: Response) => {
   try {
     const client = registerClient(req.body ?? {});
+    console.info('MCP register ok:', { name: client.name, redirectUris: client.redirectUris, authMethod: client.authMethod });
     res.status(201).setHeader('Cache-Control', 'no-store').json({
       client_id: client.clientId,
       ...(client.clientSecret ? { client_secret: client.clientSecret, client_secret_expires_at: 0 } : {}),
@@ -47,6 +49,15 @@ router.post('/register', (req: Request, res: Response) => {
       scope: MCP_SCOPE,
     });
   } catch (err) {
+    // Deja rastro en los registros de Vercel para ver qué mandó un cliente que no se pudo registrar.
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    console.warn('MCP register rejected:', {
+      contentType: req.headers['content-type'],
+      client_name: body.client_name,
+      redirect_uris: body.redirect_uris,
+      token_endpoint_auth_method: body.token_endpoint_auth_method,
+      error: err instanceof Error ? err.message : String(err),
+    });
     sendOAuthError(res, err);
   }
 });
@@ -299,7 +310,7 @@ function redirectWith(res: Response, redirectUri: string, params: Record<string,
  */
 function sendPage(res: Response, status: number, html: string, redirectUri?: string): void {
   const formTargets = ["'self'"];
-  if (redirectUri) formTargets.push(new URL(redirectUri).origin);
+  if (redirectUri) formTargets.push(formActionSource(redirectUri));
   res.setHeader(
     'Content-Security-Policy',
     `default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action ${formTargets.join(' ')}; frame-ancestors 'none'; base-uri 'none'`,
