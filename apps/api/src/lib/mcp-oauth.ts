@@ -1,6 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import jwt from 'jsonwebtoken';
-import { DEFAULT_SITE_URL } from './oauth';
 
 /**
  * OAuth 2.1 del conector MCP (Claude u otro cliente MCP).
@@ -44,13 +43,18 @@ function safeEqual(a: string, b: string): boolean {
 // ─── URLs públicas ───────────────────────────────────────────────────────────
 
 /**
- * Dominio donde Claude ve el conector. Es noutlife.site salvo que MCP_PUBLIC_ORIGIN diga otro.
+ * Dominio donde Claude ve el conector: www.noutlife.site salvo que MCP_PUBLIC_ORIGIN diga otro.
+ * Vercel redirige noutlife.site a www con un 301, y un 301 convierte el POST del registro y del
+ * MCP en un GET: Claude recibía 404 al registrarse. Por eso las URLs anunciadas van directo a www,
+ * donde además vive la cookie de sesión de la web.
  * No sale de WEB_URL: en producción apunta al dominio de Vercel, y Claude rechaza los metadatos
- * si el recurso no es la misma URL que se agregó (y la cookie de sesión vive en noutlife.site).
+ * si el recurso no es la misma URL que se agregó.
  */
+export const DEFAULT_MCP_ORIGIN = 'https://www.noutlife.site';
+
 export function publicOrigin(): string {
   const configured = process.env.MCP_PUBLIC_ORIGIN?.trim().replace(/\/+$/, '');
-  return configured || DEFAULT_SITE_URL;
+  return configured || DEFAULT_MCP_ORIGIN;
 }
 
 export function mcpResourceUrl(): string {
