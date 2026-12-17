@@ -1,6 +1,5 @@
 import 'dotenv/config';
 import express from 'express';
-import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
@@ -11,6 +10,7 @@ import { globalLimiter } from './middleware/rate-limit.middleware';
 import { initScheduler } from './jobs/scheduler';
 import { prisma, ensureDbMigrated } from './lib/prisma';
 import { getAllowedOrigins, isAllowedOrigin } from './lib/oauth';
+import { appCors } from './lib/connector-cors';
 import { authorizationServerMetadata, protectedResourceMetadata } from './lib/mcp-oauth';
 
 const app = express();
@@ -37,7 +37,7 @@ app.use(
   })
 );
 app.use(
-  cors({
+  appCors({
     origin: (origin, callback) => {
       // Exact origins only: a wildcard such as *.vercel.app would let any site
       // deployed there make credentialed calls that carry the refresh cookie.
