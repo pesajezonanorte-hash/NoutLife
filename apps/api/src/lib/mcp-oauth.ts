@@ -100,8 +100,15 @@ export interface McpClient {
 }
 
 /** https en cualquier host; http solo en la propia máquina (clientes de escritorio y pruebas). */
+/** Esquemas que nunca valen como regreso: ejecutan código, leen archivos o no son una app. */
+const BLOCKED_REDIRECT_SCHEMES = new Set(['javascript:', 'data:', 'file:', 'vbscript:', 'blob:', 'about:', 'ftp:', 'ws:', 'wss:', 'mailto:', 'tel:', 'sms:']);
+
+/**
+ * Regreso válido: https en cualquier sitio, http solo en el propio equipo y, para apps nativas
+ * (RFC 8252 §7.1), un esquema propio de la app como com.ejemplo.app:/callback o claude://callback.
+ */
 export function isAllowedRedirectUri(raw: unknown): raw is string {
-  if (typeof raw !== 'string' || raw.length > 500) return false;
+  if (typeof raw !== 'string' || raw.length > 2000) return false;
   let url: URL;
   try {
     url = new URL(raw);
@@ -110,7 +117,14 @@ export function isAllowedRedirectUri(raw: unknown): raw is string {
   }
   if (url.hash || url.username || url.password) return false;
   if (url.protocol === 'https:') return true;
-  return url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.protocol === 'http:') return ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  return /^[a-z][a-z0-9+.-]*:$/.test(url.protocol) && !BLOCKED_REDIRECT_SCHEMES.has(url.protocol);
+}
+
+/** Destino que la CSP de la página «Permitir» debe dejar en form-action para poder volver. */
+export function formActionSource(redirectUri: string): string {
+  const url = new URL(redirectUri);
+  return url.protocol === 'https:' || url.protocol === 'http:' ? url.origin : url.protocol;
 }
 
 export function registerClient(input: { client_name?: unknown; redirect_uris?: unknown; token_endpoint_auth_method?: unknown }): McpClient & { clientSecret?: string } {
@@ -118,10 +132,12 @@ export function registerClient(input: { client_name?: unknown; redirect_uris?: u
   if (uris.length === 0 || uris.length > 10 || !uris.every(isAllowedRedirectUri)) {
     throw new OAuthError('invalid_redirect_uri', 'redirect_uris debe ser una lista de URLs https (o http de localhost).');
   }
-  const method = (input.token_endpoint_auth_method ?? 'none') as string;
-  if (!['none', 'client_secret_post', 'client_secret_basic'].includes(method)) {
-    throw new OAuthError('invalid_client_metadata', 'token_endpoint_auth_method no admitido.');
-  }
+  // RFC 7591 §3.2.1: un método que no se admite se cambia por uno admitido en vez de rechazar
+  // el registro; la respuesta le dice al cliente cuál quedó.
+  const requested = input.token_endpoint_auth_method;
+  const method = typeof requested === 'string' && ['none', 'client_secret_post', 'client_secret_basic'].includes(requested)
+    ? requested
+    : 'none';
   const name = typeof input.client_name === 'string' && input.client_name.trim()
     ? input.client_name.trim().slice(0, 80)
     : 'Cliente MCP';
